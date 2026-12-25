@@ -21,9 +21,9 @@ import { readFileSync } from "node:fs";
 // `dsh-system-prompt` and `dsh-tools`, so the market refused to update to
 // 1.3.8 on a 0.2.2-rc.1 host that the host loader itself would have accepted.
 //
-// DSH publishes the host packages on its own lockstep line — the 0.2.2-rc.1
+// DSH publishes the host packages on its own lockstep line — the 0.4.0-alpha.1
 // installation ships `dsh-fs`, `dsh-system-prompt` and `dsh-tools` at
-// 0.2.2-rc.1 — so a DSH peer has no honest range of its own. Mirroring
+// 0.4.0-alpha.1 — so a DSH peer has no honest range of its own. Mirroring
 // `engines.dsh` keeps the two evaluators in agreement; widening or narrowing
 // the peer window is a decision that must move `engines.dsh` with it.
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -52,16 +52,21 @@ test("every DSH host peer mirrors engines.dsh", () => {
   }
 });
 
-test("test dependencies pin the declared DSH line", () => {
+test("test dependencies pin the newest DSH line engines.dsh admits", () => {
   // The suite imports @deepseek-ai/dsh-tools (defineTool) at module load, so the
   // test tree is what the tests exercise — it has to be the runtime tree. A peer
   // *range* does not get there: npm resolves it to the highest version with a
-  // comparator for that exact tuple, so `>=0.2.0-rc.2` installs 0.2.0-rc.2, not
-  // the 0.2.2-rc.1 the host runs, and that 0.2.0 prerelease pulls a cordis
-  // `~4.0.4` peer that conflicts with the 4.1.0 host tree (ERESOLVE). Pinning
-  // the three host packages keeps the suite on the lockstep line the host ships.
-  const line = (version) => version.split("-")[0].split(".").slice(0, 2).join(".");
-  const [floor] = manifest.engines.dsh.match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/);
+  // comparator for that exact tuple, so a lower floor resolves to the floor
+  // release, not the line the host runs. Pinning the three host packages keeps
+  // the suite on the lockstep line the host ships.
+  //
+  // The window ends at the next minor line (`<0.5.0-0` excludes 0.5.0
+  // prereleases while keeping 0.4.x, including 0.4.0-alpha.1 and 0.4.0 final).
+  // The pins must sit on the newest admitted line, not the window floor: this
+  // suite runs against 0.4.0-alpha.1, the version the 0.4 alpha host ships.
+  const upper = manifest.engines.dsh.match(/<\s*(\d+)\.(\d+)\.0-0\d*(?:\s|$)/);
+  assert.ok(upper, "engines.dsh must end at the next minor line, e.g. <0.5.0-0");
+  const newest = `${upper[1]}.${Number(upper[2]) - 1}.`;
   const deps = Object.entries(manifest.devDependencies ?? {}).filter(([name]) =>
     /^@deepseek-ai\/dsh(?:-|$)/.test(name),
   );
@@ -72,10 +77,9 @@ test("test dependencies pin the declared DSH line", () => {
       /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/,
       `${name} must be pinned to an exact version, not a range`,
     );
-    assert.equal(
-      line(version),
-      line(floor),
-      `${name}@${version} is not on the ${line(floor)} line engines.dsh declares`,
+    assert.ok(
+      version.startsWith(newest),
+      `${name}@${version} is not on the ${newest}x line, the newest line engines.dsh admits`,
     );
   }
 });

@@ -33,12 +33,12 @@ Two of those defects made the safety features inert:
   (upstream issue #4, PR #7).
 - `ci(test)`: replace `npm ci` with `npm install` and drop `cache: npm`, which had never run
   the suite (upstream PR #8).
-- `engines.dsh: ">=0.2.0-rc.2 <0.3.0"`: when `engines.dsh` is present the harness checks that
+- `engines.dsh: ">=0.2.0-rc.2 <0.5.0-0"`: when `engines.dsh` is present the harness checks that
   range **instead of** peer ranges. Upstream pinned `@deepseek-ai/dsh-*` peers at
   `^0.1.0-rc.6`, so every 0.2.x install needed a manual, per-version exemption
   (`compatibility.json`) granted with `dsh plugin allow-version`. This fork installs on the
-  tested 0.2.x line without an exemption, and its DSH host peers declare the same window (see
-  `fix(peers)` below).
+  tested 0.2.x, 0.3.x and 0.4.x lines (latest verified: `0.4.0-alpha.1`) without an
+  exemption, and its DSH host peers declare the same window (see `fix(peers)` below).
 - Two regression tests (`test/gate-guard.test.mjs`, `test/gate-report.test.mjs`) that assert the
   parameter/result contract, not just tool presence.
 - `chore`: drop the stray `.npm-cache-pub3/` and `.npm-cache-pub4/` npm debug-log directories
@@ -62,8 +62,18 @@ Two of those defects made the safety features inert:
   itself would have loaded the release. The 1.3.5 widening / optional-peer attempt and its
   1.3.7 revert are recorded in the changelog; `test/peers.test.mjs` now keeps the two ranges
   identical. The host packages the suite resolves (`dsh-tools`, `dsh-fs`,
-  `dsh-system-prompt`) are pinned exactly at the tested runtime, `0.2.2-rc.1`, so `npm install`
-  and `npm test` exercise the line the host actually ships.
+  `dsh-system-prompt`) are pinned exactly at the latest tested runtime, `0.4.0-alpha.1`, so
+  `npm install` and `npm test` exercise the line the host actually ships.
+- `feat(dsh-0.3-0.4)`: support the 0.3.0 and 0.4.0 lines (verified on `0.3.0-rc.4`,
+  `0.3.0-rc.5` and `0.4.0-alpha.1`). The window moved from `>=0.2.0-rc.2 <0.3.0` to
+  `>=0.2.0-rc.2 <0.5.0-0` in `engines.dsh` and all three host peers. The `-0` upper
+  bound excludes 0.5.0 prereleases; a plain `<0.4.0` would have admitted 0.4.0-alpha.1
+  without pinning it. The cordis and schemastery peers became unions
+  (`^4.0.1 || ^4.2.2-alpha.3`, `^3.18.1 || ^3.20.2-alpha.3`) so the 0.4.0-alpha.1
+  host's prerelease packages resolve under npm/pnpm. The APIs the plugin uses
+  survived the 0.3 registry rewrite and the 0.4 session/projection changes, so only
+  the window, the peer unions, the pinned test dependencies and the
+  `test/peers.test.mjs` line assertion changed.
 
 Everything else — rules, report renderer, roadmap — is upstream's, unchanged; the scanner
 gained only the self-scan cap and the tarball-URL check described above.

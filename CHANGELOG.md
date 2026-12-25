@@ -3,6 +3,51 @@
 All notable changes to this fork. The fork starts from upstream `dsh-plugin-gate` 1.3.2
 (2026-09-11); entries below are relative to that release.
 
+## 1.3.10 — 2026-12-25
+
+### Changed
+
+- **Supports the 0.3.0 and 0.4.0 lines of DeepSeek Harness, including the
+  `next` and `alpha` channels (verified on `0.3.0-rc.4`, `0.3.0-rc.5` and
+  `0.4.0-alpha.1`).** `engines.dsh` and the three lockstep host peers move from
+  `>=0.2.0-rc.2 <0.3.0` to `>=0.2.0-rc.2 <0.5.0-0`. The `-0` upper bound admits
+  0.2.x, 0.3.x and 0.4.x — including 0.3.0-rc.4, 0.3.0-rc.5, 0.3.0 final and
+  0.4.0-alpha.1 — while excluding 0.5.0 prereleases. The old upper bound relied
+  on includePrerelease semantics: `<0.3.0` already admitted the 0.3.0-rc.x
+  hosts, and a plain `<0.4.0` would have admitted 0.4.0-alpha.1 without ever
+  pinning it. This makes the 0.3 and 0.4 support deliberate and tested.
+
+  The 0.4.0-alpha.1 host ships cordis `4.2.2-alpha.3` and schemastery
+  `3.20.2-alpha.3`. The cordis and schemastery peers are now unions
+  (`^4.0.1 || ^4.2.2-alpha.3` and `^3.18.1 || ^3.20.2-alpha.3`) so npm/pnpm can
+  resolve the alpha host tree without ERESOLVE while stable 4.x / 3.x keep
+  matching. Without the union the alpha install fails peer resolution.
+
+  The host APIs the plugin uses — `defineTool` and the value-schema DSL from
+  `dsh-tools`, `resolve`/`contains`/`stat`/`readText`/`writeText`/`processPath`
+  from `dsh-fs`, `systemPrompt.section`, and `ctx.tools.register`/`ctx.effect` —
+  are unchanged across 0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-alpha.1.
+
+### Changed (tests)
+
+- **The suite resolves the 0.4.0-alpha.1 host packages.** DevDependencies
+  `dsh-tools`, `dsh-fs` and `dsh-system-prompt` are exact pins at `0.4.0-alpha.1`
+  with `schemastery` pinned at `3.20.2-alpha.3`, and `test/peers.test.mjs`
+  asserts the DSH pins sit on the newest line the engine window admits.
+  `npm test` passes on 0.4.0-alpha.1, 0.3.0-rc.5 and 0.2.2-rc.1 trees.
+
+### Verified
+
+- `evaluatePluginCompatibility` from the 0.4.0-alpha.1 host accepts the manifest
+  on 0.2.2-rc.1, 0.3.0-rc.4, 0.3.0-rc.5, 0.3.0, 0.4.0-alpha.1 and 0.4.0, and
+  rejects 0.5.0 prereleases.
+- A throwaway headless profile on 0.4.0-alpha.1 booted with the plugin installed
+  from its tarball; the session carries `gate_scan`, `gate_guard` and the
+  `gate:instructions` section, and stopped only at the missing API key.
+- A throwaway headless profile on 0.3.0-rc.5 likewise booted with the plugin
+  installed from the same tarball and the gate tools present; the current
+  0.3.0-rc.4 host already runs the same plugin code.
+
 ## 1.3.9 — 2026-11-05
 
 ### Fixed

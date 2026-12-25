@@ -19,7 +19,9 @@ The gate is **read-only**: it never executes scanned code and never writes files
 
 ## Compatibility
 
-Tool schemas are validated against the `@deepseek-ai/dsh-tools` value-schema DSL at plugin load (checked against dsh-tools 0.1.0-rc.6 and 0.1.1-rc.2). Earlier releases used JSON-Schema `required` at the root of `output.schema` and closed nested objects without declared properties, which made the host abort the whole profile boot with `unsupported JSON schema: schema.required is not supported by the value schema DSL` and could reject the tool's own results. Current releases fix both; if an affected version left your DSH unable to start, remove the plugin from the profile (or upgrade) — no data is lost.
+Supported harness window: DSH `>=0.2.0-rc.2 <0.5.0-0` (verified on the 0.2.2-rc.1, 0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-alpha.1 hosts; 0.5.0 prereleases are excluded).
+
+Tool schemas are validated against the `@deepseek-ai/dsh-tools` value-schema DSL at plugin load (checked against dsh-tools 0.2.2-rc.1, 0.3.0-rc.4 and 0.4.0-alpha.1). Earlier releases used JSON-Schema `required` at the root of `output.schema` and closed nested objects without declared properties, which made the host abort the whole profile boot with `unsupported JSON schema: schema.required is not supported by the value schema DSL` and could reject the tool's own results. Current releases fix both; if an affected version left your DSH unable to start, remove the plugin from the profile (or upgrade) — no data is lost.
 
 ## Install
 
